@@ -12,7 +12,7 @@ export type ShelfBook = {
   author: string;
   creditParts: CreditPart[];
   description: string;
-  cover: { src: string; width: number; height: number };
+  cover: { src: string; srcSet?: string; width: number; height: number };
   set?: SetRef;
 };
 export type HomeSection = {
@@ -57,7 +57,7 @@ export const homeSections: HomeSection[] = (config.sections as Raw[]).map((s) =>
       creditParts: creditParts(book),
       description: shortDescription(d, 200),
       set: setRefFor(book.id),
-      cover: { src: cover.src, width: cover.width, height: cover.height },
+      cover: { src: cover.src, srcSet: cover.srcSet, width: cover.width, height: cover.height },
     };
   });
 

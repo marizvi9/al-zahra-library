@@ -18,7 +18,7 @@ export type FeaturedSlide = {
   description: string;
   descriptionSource: string;
   set?: SetRef;
-  cover: { src: string; width: number; height: number };
+  cover: { src: string; srcSet?: string; width: number; height: number };
 };
 
 export const featuredSlides: FeaturedSlide[] = config.books.map(({ id }) => {
@@ -42,6 +42,6 @@ export const featuredSlides: FeaturedSlide[] = config.books.map(({ id }) => {
     description,
     descriptionSource: found.source,
     set: setRefFor(book.id),
-    cover: { src: cover.src, width: cover.width, height: cover.height },
+    cover: { src: cover.src, srcSet: cover.srcSet, width: cover.width, height: cover.height },
   };
 });

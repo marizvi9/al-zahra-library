@@ -32,7 +32,7 @@ export default function FeaturedShelf({ section }: { section: HomeSection }) {
             {/* Title link stretched over the card; author names are separate links on top. */}
             <div className="shelf-book">
               <span className="shelf-book-cover">
-                <img src={b.cover.src} alt="" width={b.cover.width} height={b.cover.height} loading="lazy" decoding="async" />
+                <img src={b.cover.src} srcSet={b.cover.srcSet} sizes="172px" alt="" width={b.cover.width} height={b.cover.height} loading="lazy" decoding="async" />
               </span>
               <Link href={`/books/${b.slug}/`} className="shelf-book-title card-link" dir="auto">
                 {b.title}

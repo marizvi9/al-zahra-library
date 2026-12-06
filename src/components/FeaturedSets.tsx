@@ -27,7 +27,7 @@ export default function FeaturedSets({ sets, total }: { sets: VolumeSet[]; total
                 return (
                   <span key={v.label} className="featured-set-cover">
                     {img ? (
-                      <img src={withBase(img.large ?? img.src)} alt="" width={img.width} height={img.height} loading="lazy" decoding="async" />
+                      <img src={withBase(img.src)} srcSet={img.srcSet} sizes="(max-width: 680px) 100px, 186px" alt="" width={img.width} height={img.height} loading="lazy" decoding="async" />
                     ) : (
                       <ArchCover title={b.title} author={creditLine(b)} seed={s.slug} photo={coverPhotoFor(b)} />
                     )}

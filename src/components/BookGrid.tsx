@@ -29,7 +29,7 @@ export default function BookGrid({ items, showCategory = false, paged = true }: 
             <div className="big-book">
               <span className="big-book-cover">
                 {b.cover ? (
-                  <img src={b.cover.src} alt="" width={b.cover.width} height={b.cover.height} loading="lazy" decoding="async" />
+                  <img src={b.cover.src} srcSet={b.cover.srcSet} sizes="140px" alt="" width={b.cover.width} height={b.cover.height} loading="lazy" decoding="async" />
                 ) : (
                   <ArchCover title={b.title} author={b.credit} seed={b.set?.slug ?? b.slug} size="large" photo={b.coverPhoto} />
                 )}

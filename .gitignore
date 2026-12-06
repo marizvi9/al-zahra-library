@@ -13,3 +13,6 @@ private/
 
 # Reference image for Claude only (not part of the website)
 reference/
+
+# Backup of the cover images before the HD cover work (kept on this computer only)
+covers-backup/

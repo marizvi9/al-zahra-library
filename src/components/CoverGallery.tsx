@@ -107,6 +107,8 @@ export default function CoverGallery({ slug, title, author, seed, images, photo 
           <img
             key={`in-${index}`}
             src={images[index].src}
+            srcSet={images[index].srcSet}
+            sizes="240px"
             alt={`${labelFor(images, index)}: ${title}`}
             width={images[index].width}
             height={images[index].height}

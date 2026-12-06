@@ -20,7 +20,7 @@ export default function SetsPage() {
       held: s.volumes.length,
       volumes: s.volumes.map((v) => v.label),
       missing: s.missing,
-      cover: cover ? { src: cover.src, width: cover.width, height: cover.height } : null,
+      cover: cover ? { src: cover.src, srcSet: cover.srcSet, width: cover.width, height: cover.height } : null,
       titles: s.volumes.flatMap((v) => v.books.map((b) => b.title)),
     };
   });

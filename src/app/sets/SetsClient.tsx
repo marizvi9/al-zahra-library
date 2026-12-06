@@ -15,7 +15,7 @@ export type SetCard = {
   held: number;
   volumes: string[];
   missing: string | null;
-  cover: { src: string; width: number; height: number } | null;
+  cover: { src: string; srcSet?: string; width: number; height: number } | null;
   titles: string[];
 };
 
@@ -46,7 +46,7 @@ export default function SetsClient({ sets }: { sets: SetCard[] }) {
           <li key={s.slug} className="set-card">
             <span className="set-card-cover">
               {s.cover ? (
-                <img src={withBase(s.cover.src)} alt="" width={s.cover.width} height={s.cover.height} loading="lazy" decoding="async" />
+                <img src={withBase(s.cover.src)} srcSet={s.cover.srcSet} sizes="160px" alt="" width={s.cover.width} height={s.cover.height} loading="lazy" decoding="async" />
               ) : (
                 <ArchCover title={s.name} author={s.author} seed={s.slug} />
               )}

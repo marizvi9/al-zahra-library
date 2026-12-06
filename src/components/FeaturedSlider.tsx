@@ -155,6 +155,8 @@ export default function FeaturedSlider({ slides }: { slides: FeaturedSlide[] }) 
                 <span className="slide-cover">
                   <img
                     src={s.cover.src}
+                    srcSet={s.cover.srcSet}
+                    sizes="155px"
                     alt=""
                     width={s.cover.width}
                     height={s.cover.height}

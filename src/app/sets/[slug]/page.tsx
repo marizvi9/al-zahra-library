@@ -63,6 +63,8 @@ export default async function SetPage({ params }: Props) {
                     {cover ? (
                       <img
                         src={withBase(cover.src)}
+                        srcSet={cover.srcSet}
+                        sizes="180px"
                         alt=""
                         width={cover.width}
                         height={cover.height}

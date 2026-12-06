@@ -36,7 +36,8 @@ export type Book = {
 };
 
 export type CoverImage = {
-  src: string; // medium size, shown on the book page
+  src: string; // 1000px tall: sharp on retina screens and phones
+  srcSet?: string; // the 500px and 1000px versions, so each screen loads the size it needs
   width: number;
   height: number;
   thumb?: string; // tiny, for lists
@@ -52,6 +53,11 @@ export type CoverInfo = {
   images: CoverImage[];
 };
 
+/** The two sizes of a cover (scripts/hd_covers.mjs saves <name>-md.webp at 500px and <name>.webp at
+ *  1000px tall), for an <img srcSet>. The browser picks one from the shown width and the screen. */
+export const coverSrcSet = (src: string, width: number, height: number) =>
+  `${src.replace(/\.webp$/, "-md.webp")} ${Math.round((width / height) * 500)}w, ${src} ${Math.round((width / height) * 1000)}w`;
+
 // Cover art found by scripts/fetch_covers.mjs, keyed by book id.
 // Image paths get the site's base folder added here, once, for everything.
 const covers: Record<string, CoverInfo> = Object.fromEntries(
@@ -60,6 +66,7 @@ const covers: Record<string, CoverInfo> = Object.fromEntries(
     { ...c, images: c.images.map((img) => ({
         ...img,
         src: withBase(img.src),
+        srcSet: coverSrcSet(withBase(img.src), img.width, img.height),
         thumb: withBase(img.thumb ?? img.src),
         large: withBase(img.large ?? img.src),
         largeWidth: img.largeWidth ?? img.width,
@@ -229,7 +236,7 @@ export const toListItem = (b: Book) => ({
 
 /** What a book card in the big Explore grid needs: a sharper cover and a short description. */
 export type GridItem = ReturnType<typeof toListItem> & {
-  cover?: { src: string; width: number; height: number };
+  cover?: { src: string; srcSet?: string; width: number; height: number };
   blurb?: string;
 };
 export const toGridItem = (b: Book): GridItem => {
@@ -237,7 +244,7 @@ export const toGridItem = (b: Book): GridItem => {
   const d = getDescription(b.id);
   return {
     ...toListItem(b),
-    cover: img ? { src: img.src, width: img.width, height: img.height } : undefined,
+    cover: img ? { src: img.src, srcSet: img.srcSet, width: img.width, height: img.height } : undefined,
     blurb: d ? shortDescription(d, 190) : undefined,
   };
 };

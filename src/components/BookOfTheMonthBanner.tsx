@@ -15,7 +15,7 @@ export default function BookOfTheMonthBanner() {
         <p className="botm-month">{b.month}</p>
       </header>
       <Link href="/book-of-the-month/" className="botm-card">
-        <img className="botm-cover" src={withBase(b.cover.src)} alt={`Cover of ${b.title}`} width={b.cover.width} height={b.cover.height} />
+        <img className="botm-cover" src={withBase(b.cover.src)} alt={`Cover of ${b.title}`} width={b.cover.width} height={b.cover.height} loading="lazy" decoding="async" />
         <span className="botm-text">
           <span id="botm-title" className="botm-title">
             {b.title}
