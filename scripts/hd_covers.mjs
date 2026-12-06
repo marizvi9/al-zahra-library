@@ -2,7 +2,10 @@
 // sharp on every screen. Our own drawn covers (public/covers/drawn) are never touched.
 //
 // It always starts from the untouched originals in covers-backup/ (never from its own output), so it
-// can be run again safely. For each cover it takes the biggest copy that exists, then:
+// can be run again safely. It also uses bigger originals of the SAME cover saved in .cache/hd-originals/
+// (<id>-<n>.img, or botm.img for the Book of the Month, each with a .json saying where it came from:
+// Open Library's full-size upload or al-islam.org's full-size cover, kept only when its fingerprint matched
+// the cover in use). For each cover it takes the biggest copy that exists, then:
 //   - 1000px tall or more: shrinks that real original (no AI; the detail is already there);
 //   - 450-999px: enlarges it 4x with Real-ESRGAN (realesr-animevideov3, the model that kept the
 //     lettering most faithful in tests), then resizes;
@@ -24,6 +27,7 @@ import sharp from "sharp";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const BACKUP = path.join(ROOT, "covers-backup");
+const ORIGINALS = path.join(ROOT, ".cache/hd-originals");
 const PUB = path.join(ROOT, "public");
 const BIN = process.env.REALESRGAN;
 if (!BIN || !fs.existsSync(BIN)) throw new Error("Set REALESRGAN to the realesrgan-ncnn-vulkan program.");
@@ -38,12 +42,13 @@ const jobs = [];
 for (const [id, info] of Object.entries(covers)) {
   info.images.forEach((img, i) => {
     const copies = [...new Set([img.src, img.large].filter(Boolean))].map((p) => path.join(BACKUP, p));
+    copies.push(path.join(ORIGINALS, `${id}-${i + 1}.img`));
     jobs.push({ key: `${id}-${i + 1}`, label: `book ${id}${i ? ` (image ${i + 1})` : ""}`, copies, out: img.src });
   });
 }
 const b = botm.book ?? botm;
 const botmSrc = b.cover?.src ?? JSON.stringify(botm).match(/"src":\s*"([^"]+)"/)?.[1];
-if (botmSrc) jobs.push({ key: "botm", label: "Book of the Month", copies: [path.join(BACKUP, botmSrc)], out: botmSrc, botm: true });
+if (botmSrc) jobs.push({ key: "botm", label: "Book of the Month", copies: [path.join(BACKUP, botmSrc), path.join(ORIGINALS, "botm.img")], out: botmSrc, botm: true });
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hd-covers-"));
 const report = [];
@@ -63,7 +68,7 @@ for (const [n, job] of jobs.entries()) {
 
   let source, method;
   if (best.h >= MAIN) {
-    source = sharp(best.f); method = "original (shrunk)";
+    source = sharp(best.f); method = best.f.startsWith(ORIGINALS) ? "new full-size original" : "original (shrunk)";
   } else if (best.h >= AI_MIN) {
     const inPng = path.join(tmp, `${job.key}.png`), outPng = path.join(tmp, `${job.key}-x4.png`);
     await sharp(best.f).removeAlpha().png().toFile(inPng);
@@ -86,7 +91,7 @@ for (const [n, job] of jobs.entries()) {
 fs.rmSync(tmp, { recursive: true, force: true });
 
 const count = (m) => report.filter((r) => r.method === m).length;
-console.log(`\n${report.length} covers: ${count("Real-ESRGAN")} Real-ESRGAN, ${count("Lanczos resize")} Lanczos resize, ${count("original (shrunk)")} from a big original, ${count("missing")} missing.`);
+console.log(`\n${report.length} covers: ${count("Real-ESRGAN")} Real-ESRGAN, ${count("Lanczos resize")} Lanczos resize, ${count("original (shrunk)")} from a big original, ${count("new full-size original")} from a new full-size original, ${count("missing")} missing.`);
 fs.writeFileSync(
   path.join(BACKUP, "hd-report.csv"),
   "cover,biggest_existing_height,method\n" + report.map((r) => `${r.label},${r.from ?? ""},${r.method}`).join("\n") + "\n",
