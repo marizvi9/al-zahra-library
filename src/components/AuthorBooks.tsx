@@ -28,9 +28,10 @@ export default function AuthorBooks({ books, authorSlug }: { books: Book[]; auth
                   <img
                     src={withBase(img.src)}
                     srcSet={
-                      img.large && img.largeWidth && img.largeWidth > img.width
-                        ? `${withBase(img.src)} ${img.width}w, ${withBase(img.large)} ${img.largeWidth}w`
-                        : undefined
+                      // the 500px and 1000px versions, plus the big original where one exists (these covers are drawn large)
+                      img.large && img.large !== img.src && img.largeHeight && img.largeHeight > 1000 && img.largeWidth
+                        ? `${img.srcSet}, ${img.large} ${img.largeWidth}w`
+                        : img.srcSet
                     }
                     sizes={few ? "(max-width: 700px) 70vw, 300px" : "(max-width: 520px) 80vw, (max-width: 900px) 40vw, 260px"}
                     alt=""
