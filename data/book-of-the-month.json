@@ -1,18 +1,27 @@
 {
- "_comment": "The Book of the Month on the home page and at /book-of-the-month/. It is NOT in the library: we point readers to Al-Islam.org, where it can be read free. To change it, edit these fields (and the cover in public/book-of-the-month/).",
- "month": "December 2026",
- "title": "Forty Hadith: An Exposition",
- "edition": "Second revised edition",
- "author": "Sayyid Ruhullah Musawi Khomeini",
- "authorInCatalogue": "Imam Khomeini",
- "translators": "Mahliqa Qara’i and Ali Quli Qara’i",
- "publisher": "Ansariyan Publications, Qum",
- "isbn": "964-438-363-X",
+ "_comment": "The Book of the Month on the home page and at /book-of-the-month/. To change it: move the current book into \"past\" (newest first, with the months it was shown), then edit the fields at the top. bookId: the book's Website ID when the library holds it (its shelf and catalog page are then shown); leave it out for a book we don't hold. edition, translators, publisher, published and isbn are optional: leave out what the source doesn't give. Covers go in public/book-of-the-month/.",
+ "month": "Rajab 1448 AH",
+ "title": "Ethics and Spiritual Growth",
+ "author": "Sayyid Mujtaba Musavi Lari",
+ "authorInCatalogue": "Sayyid Mujtaba Musavi Lari",
+ "bookId": 774,
+ "translators": "Ali Quli Qara’i",
+ "publisher": "Sayyid Mujtaba Musavi Lari Foundation of Islamic Propagation in the World",
+ "published": "September 1997",
  "description": [
-  "Detailed commentary on 40 selected traditions narrated through the Prophet (S) and his Ahl al-Bayt (a) on topics of ethics and spirituality, including jihad al-nafs.",
-  "Islamic scholars, motivated by a tradition from the Prophet Muhammad which promises Divine rewards for scholars who collect forty traditions, compile hadith narrations in groups of forty."
+  "Man’s struggle for perfection, spiritual needs, duties, and road to success."
  ],
- "url": "https://al-islam.org/forty-hadith-exposition-second-revised-edition-sayyid-ruhullah-musawi-khomeini",
+ "url": "https://al-islam.org/ethics-and-spiritual-growth-sayyid-mujtaba-musavi-lari",
  "source": "Al-Islam.org",
- "cover": { "src": "/book-of-the-month/forty-hadith.webp", "small": "/book-of-the-month/forty-hadith-small.webp", "width": 560, "height": 795 }
+ "cover": { "src": "/book-of-the-month/ethics-and-spiritual-growth.webp", "width": 315, "height": 500, "source": "Open Library", "sourceUrl": "https://openlibrary.org/works/OL35275791W" },
+ "past": [
+  {
+   "month": "November – December 2026",
+   "title": "Forty Hadith: An Exposition",
+   "author": "Sayyid Ruhullah Musawi Khomeini",
+   "url": "https://al-islam.org/forty-hadith-exposition-second-revised-edition-sayyid-ruhullah-musawi-khomeini",
+   "source": "Al-Islam.org",
+   "cover": { "src": "/book-of-the-month/forty-hadith-small.webp", "width": 240, "height": 341 }
+  }
+ ]
 }
