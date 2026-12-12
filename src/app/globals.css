@@ -3701,6 +3701,7 @@ a.pager-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px;
 .botm-facts { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 18px; font-size: 0.95rem; }
 .botm-facts dt { font-family: var(--font-ui); font-weight: 600; color: var(--muted); }
 .botm-facts dd { margin: 0; }
+.botm-fact { display: contents; } /* each row's dt/dd stay in the two-column grid */
 .botm-desc { line-height: 1.65; max-width: 65ch; }
 .botm-read { margin: 22px 0; padding: 16px 18px; border-left: 4px solid var(--gold); background: var(--cream-deep); border-radius: 4px; }
 .botm-read p { margin: 0 0 12px; }
@@ -3720,6 +3721,16 @@ a.pager-btn:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px;
   .botm-page-grid { grid-template-columns: 1fr; gap: 20px; }
   .botm-page-cover { max-width: 240px; }
 }
+.botm-read .botm-also { margin: 12px 0 0; font-size: 0.95rem; }
+/* Past Books of the Month, at the foot of the page: a small cover beside the month, title and author. */
+.botm-past { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line); }
+.botm-past-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+.botm-past-item { display: grid; grid-template-columns: 84px 1fr; gap: 16px; align-items: start; padding: 14px; background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+.botm-past-item img { width: 84px; height: auto; border-radius: 3px; box-shadow: var(--shadow); }
+.botm-past-month { margin: 0 0 4px; font-family: var(--font-ui); font-size: 0.85rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--gold-text); }
+.botm-past-title { margin: 0 0 4px; font-size: 1.15rem; }
+.botm-past-author { margin: 0 0 10px; color: var(--muted); font-size: 0.95rem; line-height: 1.4; }
+.botm-past-item a { font-size: 0.95rem; }
 
 /* Authors page: search box that filters the A–Z list */
 .author-filter { margin: 18px 0 8px; max-width: 520px; }
