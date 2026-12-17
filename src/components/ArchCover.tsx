@@ -26,7 +26,11 @@ type Props = {
   className?: string;
   /** The author's photo, drawn in a round frame like al-islam.org's covers. Leave out for the plain cover. */
   photo?: CoverPhoto | null;
+  /** The shape of the photo's frame: round (the default), a rectangle, or an arch like the featured authors. */
+  frame?: PhotoFrame;
 };
+
+export type PhotoFrame = "circle" | "rect" | "arch";
 
 // ---------- Colour ----------
 
@@ -194,8 +198,10 @@ function Pattern({ id, kind, stroke }: { id: string; kind: number; stroke: strin
 
 /** The photo inside its round frame. Uses the same framing as the author badges (head centred, stored zoom);
  *  when the frame reaches past the photo's edge, a blurred copy of the photo fills the gap. */
-function PhotoCircle({ photo, cx, cy, r, id, ring }: { photo: CoverPhoto; cx: number; cy: number; r: number; id: string; ring: string }) {
+function PhotoCircle({ photo, cx, cy, r, id, ring, frame = "circle" }: { photo: CoverPhoto; cx: number; cy: number; r: number; id: string; ring: string; frame?: PhotoFrame }) {
   const { fg, padded } = circleLayout(photo);
+  // A rectangle or arch is taller than the circle: the photo is laid out in a square as tall as the frame.
+  if (frame !== "circle") r = 62;
   const side = r * 2;
   const pct = (v: unknown) => parseFloat(String(v)) / 100;
   const x0 = cx - r, y0 = cy - r;
@@ -204,7 +210,7 @@ function PhotoCircle({ photo, cx, cy, r, id, ring }: { photo: CoverPhoto; cx: nu
     <g>
       <defs>
         <clipPath id={`${id}-c`}>
-          <circle cx={cx} cy={cy} r={r} />
+          <FrameShape frame={frame} cx={cx} cy={cy} r={r} inset={0} />
         </clipPath>
         {padded && (
           <>
@@ -232,7 +238,7 @@ function PhotoCircle({ photo, cx, cy, r, id, ring }: { photo: CoverPhoto; cx: nu
           </>
         )}
       </defs>
-      <circle cx={cx} cy={cy} r={r + 7} fill="none" stroke={ring} strokeWidth="1" opacity="0.8" />
+      <FrameShape frame={frame} cx={cx} cy={cy} r={r} inset={-7} fill="none" stroke={ring} strokeWidth="1" opacity="0.8" />
       <g clipPath={`url(#${id}-c)`}>
         <rect x={x0} y={y0} width={side} height={side} fill="#1a1d24" />
         {padded && <image href={photo.src} x={x0 - r * 0.25} y={y0 - r * 0.25} width={side * 1.5} height={side * 1.5} preserveAspectRatio="xMidYMid slice" filter={`url(#${id}-b)`} />}
@@ -240,13 +246,24 @@ function PhotoCircle({ photo, cx, cy, r, id, ring }: { photo: CoverPhoto; cx: nu
           <image href={photo.src} x={img.x} y={img.y} width={img.w} height={img.h} preserveAspectRatio="none" mask={padded ? `url(#${id}-mx)` : undefined} />
         </g>
       </g>
-      <circle cx={cx} cy={cy} r={r} fill="none" stroke={ring} strokeWidth="3" />
+      <FrameShape frame={frame} cx={cx} cy={cy} r={r} inset={0} fill="none" stroke={ring} strokeWidth="3" />
     </g>
   );
 }
 
-export default function ArchCover({ title, author, seed, size = "large", className = "", photo }: Props) {
-  if (photo) return <PhotoCover title={title} author={author} seed={seed} size={size} className={className} photo={photo} />;
+/** The outline of the photo frame, `inset` units inside it (negative: outside, for the thin outer ring).
+ *  rect and arch are 100 wide and as tall as the square (2r); the arch's top is half an ellipse. */
+function FrameShape({ frame, cx, cy, r, inset, ...rest }: { frame: PhotoFrame; cx: number; cy: number; r: number; inset: number } & React.SVGProps<SVGPathElement>) {
+  if (frame === "circle") return <circle cx={cx} cy={cy} r={r - inset} {...(rest as React.SVGProps<SVGCircleElement>)} />;
+  const hw = 50 - inset, top = cy - r + inset, bottom = cy + r - inset, x0 = cx - hw, x1 = cx + hw;
+  if (frame === "rect") return <rect x={x0} y={top} width={hw * 2} height={bottom - top} rx={Math.max(2, 4 - inset / 2)} {...(rest as React.SVGProps<SVGRectElement>)} />;
+  const ry = hw * 0.85; // the arch's rise, like the featured authors' frame
+  const c = Math.max(2, 4 - inset / 2);
+  return <path d={`M${x0} ${top + ry}A${hw} ${ry} 0 0 1 ${x1} ${top + ry}V${bottom - c}Q${x1} ${bottom} ${x1 - c} ${bottom}H${x0 + c}Q${x0} ${bottom} ${x0} ${bottom - c}Z`} {...rest} />;
+}
+
+export default function ArchCover({ title, author, seed, size = "large", className = "", photo, frame }: Props) {
+  if (photo) return <PhotoCover title={title} author={author} seed={seed} size={size} className={className} photo={photo} frame={frame} />;
   const key = seed || title;
   const c = scheme(key);
   const kind = (hash(key + "p") >>> 3) % 3;
@@ -335,7 +352,7 @@ export default function ArchCover({ title, author, seed, size = "large", classNa
 // ---------- The cover with an author photo ----------
 // Same look as the plain cover, rearranged: emblem and title at the top, the author's photo in a round
 // frame in the middle, and the author's name underneath.
-function PhotoCover({ title, author, seed, size, className, photo }: Props & { photo: CoverPhoto }) {
+function PhotoCover({ title, author, seed, size, className, photo, frame }: Props & { photo: CoverPhoto }) {
   const key = seed || title;
   const c = scheme(key);
   const kind = (hash(key + "p") >>> 3) % 3;
@@ -383,7 +400,7 @@ function PhotoCover({ title, author, seed, size, className, photo }: Props & { p
         ))}
       </text>
 
-      <PhotoCircle photo={photo} cx={150} cy={292} r={56} id={`${pid}-ph`} ring={c.accent} />
+      <PhotoCircle photo={photo} cx={150} cy={!frame || frame === "circle" ? 292 : 288} r={56} id={`${pid}-ph`} ring={c.accent} frame={frame} />
 
       <path d="M70 368H138M162 368H230" stroke={c.accent} strokeWidth="1.5" />
       <path d="M150 361L157 368L150 375L143 368Z" fill={c.accent} />

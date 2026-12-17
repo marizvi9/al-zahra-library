@@ -4454,3 +4454,12 @@ p, li, dd, figcaption, blockquote, .lede, .section-lede { text-wrap: pretty; }
   .catalog-head h1,
   .catalog-head .hero-sub { grid-column: 1 / -1; }
 }
+
+/* Test page /cover-frames/ (not linked): three frames side by side. */
+.frame-test { list-style: none; padding: 0; margin: 24px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px; }
+.frame-test h2 { margin: 0 0 4px; font-size: 1.25rem; }
+.frame-test p { margin: 0 0 12px; color: var(--muted); min-height: 3.2em; }
+.frame-test .frame-test-small { min-height: 0; }
+.frame-test .generated-cover { display: block; width: 100%; max-width: 300px; height: auto; }
+.frame-test .frame-test-small { margin: 16px 0 6px; font-size: 0.9rem; }
+.frame-test .frame-test-thumb .generated-cover { width: 90px; }
