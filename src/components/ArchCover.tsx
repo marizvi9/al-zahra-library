@@ -200,8 +200,10 @@ function Pattern({ id, kind, stroke }: { id: string; kind: number; stroke: strin
  *  when the frame reaches past the photo's edge, a blurred copy of the photo fills the gap. */
 function PhotoCircle({ photo, cx, cy, r, id, ring, frame = "circle" }: { photo: CoverPhoto; cx: number; cy: number; r: number; id: string; ring: string; frame?: PhotoFrame }) {
   const { fg, padded } = circleLayout(photo);
-  // A rectangle or arch is taller than the circle: the photo is laid out in a square as tall as the frame.
-  if (frame !== "circle") r = 62;
+  // A rectangle or arch is a little taller than the circle (and narrower), so it looks the same size:
+  // the photo is laid out in a square as tall as the frame and fills it.
+  if (frame !== "circle") r = 58;
+  id = `${id}-${frame}`; // each frame shape gets its own clip, even when the same book is drawn twice
   const side = r * 2;
   const pct = (v: unknown) => parseFloat(String(v)) / 100;
   const x0 = cx - r, y0 = cy - r;
@@ -252,10 +254,10 @@ function PhotoCircle({ photo, cx, cy, r, id, ring, frame = "circle" }: { photo: 
 }
 
 /** The outline of the photo frame, `inset` units inside it (negative: outside, for the thin outer ring).
- *  rect and arch are 100 wide and as tall as the square (2r); the arch's top is half an ellipse. */
+ *  rect and arch are 94 wide and as tall as the square (2r); the arch's top is half an ellipse. */
 function FrameShape({ frame, cx, cy, r, inset, ...rest }: { frame: PhotoFrame; cx: number; cy: number; r: number; inset: number } & React.SVGProps<SVGPathElement>) {
   if (frame === "circle") return <circle cx={cx} cy={cy} r={r - inset} {...(rest as React.SVGProps<SVGCircleElement>)} />;
-  const hw = 50 - inset, top = cy - r + inset, bottom = cy + r - inset, x0 = cx - hw, x1 = cx + hw;
+  const hw = 47 - inset, top = cy - r + inset, bottom = cy + r - inset, x0 = cx - hw, x1 = cx + hw;
   if (frame === "rect") return <rect x={x0} y={top} width={hw * 2} height={bottom - top} rx={Math.max(2, 4 - inset / 2)} {...(rest as React.SVGProps<SVGRectElement>)} />;
   const ry = hw * 0.85; // the arch's rise, like the featured authors' frame
   const c = Math.max(2, 4 - inset / 2);
@@ -400,7 +402,7 @@ function PhotoCover({ title, author, seed, size, className, photo, frame }: Prop
         ))}
       </text>
 
-      <PhotoCircle photo={photo} cx={150} cy={!frame || frame === "circle" ? 292 : 288} r={56} id={`${pid}-ph`} ring={c.accent} frame={frame} />
+      <PhotoCircle photo={photo} cx={150} cy={292} r={56} id={`${pid}-ph`} ring={c.accent} frame={frame} />
 
       <path d="M70 368H138M162 368H230" stroke={c.accent} strokeWidth="1.5" />
       <path d="M150 361L157 368L150 375L143 368Z" fill={c.accent} />
