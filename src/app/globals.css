@@ -4455,11 +4455,13 @@ p, li, dd, figcaption, blockquote, .lede, .section-lede { text-wrap: pretty; }
   .catalog-head .hero-sub { grid-column: 1 / -1; }
 }
 
-/* Test page /cover-frames/ (not linked): three frames side by side. */
-.frame-test { list-style: none; padding: 0; margin: 24px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px; }
-.frame-test h2 { margin: 0 0 4px; font-size: 1.25rem; }
-.frame-test p { margin: 0 0 12px; color: var(--muted); min-height: 3.2em; }
-.frame-test .frame-test-small { min-height: 0; }
-.frame-test .generated-cover { display: block; width: 100%; max-width: 300px; height: auto; }
-.frame-test .frame-test-small { margin: 16px 0 6px; font-size: 0.9rem; }
-.frame-test .frame-test-thumb .generated-cover { width: 90px; }
+/* Test page /cover-frames/ (not linked): each book with its three frames side by side. */
+.frame-test-book { margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--line); }
+.frame-test-book h2 { margin: 0 0 14px; font-size: 1.2rem; }
+.frame-test-book h2 span { font-weight: 400; color: var(--muted); font-size: 1rem; }
+.frame-test { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 220px)); gap: 28px; }
+.frame-test p { margin: 0 0 8px; font-family: var(--font-ui); font-weight: 700; color: var(--gold-text); }
+.frame-test .generated-cover { display: block; width: 100%; height: auto; }
+.frame-test-thumb { margin-top: 10px; }
+.frame-test .frame-test-thumb .generated-cover { width: 70px; }
+@media (max-width: 560px) { .frame-test { gap: 10px; } .frame-test p { font-size: 0.8rem; } }
