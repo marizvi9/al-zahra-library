@@ -199,7 +199,7 @@ function Pattern({ id, kind, stroke }: { id: string; kind: number; stroke: strin
 /** The photo inside its round frame. Uses the same framing as the author badges (head centred, stored zoom);
  *  when the frame reaches past the photo's edge, a blurred copy of the photo fills the gap. */
 function PhotoCircle({ photo, cx, cy, r, id, ring, frame = "circle" }: { photo: CoverPhoto; cx: number; cy: number; r: number; id: string; ring: string; frame?: PhotoFrame }) {
-  const { fg, padded } = circleLayout(photo);
+  const { fg, padded: paddedSquare } = circleLayout(photo);
   // A rectangle or arch is a little taller than the circle (and narrower), so it looks the same size:
   // the photo is laid out in a square as tall as the frame and fills it.
   if (frame !== "circle") r = 58;
@@ -208,6 +208,24 @@ function PhotoCircle({ photo, cx, cy, r, id, ring, frame = "circle" }: { photo: 
   const pct = (v: unknown) => parseFloat(String(v)) / 100;
   const x0 = cx - r, y0 = cy - r;
   const img = { x: x0 + pct(fg.left) * side, y: y0 + pct(fg.top) * side, w: pct(fg.width) * side, h: pct(fg.height) * side };
+  // Rectangle and arch: the photo always fills the frame, drawn plainly with no blurred, faded sides. If it is too
+  // small at its usual zoom, it is enlarged just enough, around the face, and then slid to cover the frame.
+  let padded = paddedSquare;
+  if (frame !== "circle") {
+    const fx0 = cx - FRAME_HALF_WIDTH, fx1 = cx + FRAME_HALF_WIDTH, fy0 = cy - r, fy1 = cy + r;
+    const k = Math.max(1, (fx1 - fx0) / img.w, (fy1 - fy0) / img.h);
+    if (k > 1) {
+      const f = photo.focus ?? { x: 50, y: 35 };
+      const px = img.x + (f.x / 100) * img.w, py = img.y + (f.y / 100) * img.h; // the face, which stays put
+      img.x = px - (px - img.x) * k;
+      img.y = py - (py - img.y) * k;
+      img.w *= k;
+      img.h *= k;
+    }
+    img.x = Math.min(fx0, Math.max(fx1 - img.w, img.x));
+    img.y = Math.min(fy0, Math.max(fy1 - img.h, img.y));
+    padded = false;
+  }
   return (
     <g>
       <defs>
@@ -253,11 +271,13 @@ function PhotoCircle({ photo, cx, cy, r, id, ring, frame = "circle" }: { photo: 
   );
 }
 
+const FRAME_HALF_WIDTH = 47;
+
 /** The outline of the photo frame, `inset` units inside it (negative: outside, for the thin outer ring).
  *  rect and arch are 94 wide and as tall as the square (2r); the arch's top is half an ellipse. */
 function FrameShape({ frame, cx, cy, r, inset, ...rest }: { frame: PhotoFrame; cx: number; cy: number; r: number; inset: number } & React.SVGProps<SVGPathElement>) {
   if (frame === "circle") return <circle cx={cx} cy={cy} r={r - inset} {...(rest as React.SVGProps<SVGCircleElement>)} />;
-  const hw = 47 - inset, top = cy - r + inset, bottom = cy + r - inset, x0 = cx - hw, x1 = cx + hw;
+  const hw = FRAME_HALF_WIDTH - inset, top = cy - r + inset, bottom = cy + r - inset, x0 = cx - hw, x1 = cx + hw;
   if (frame === "rect") return <rect x={x0} y={top} width={hw * 2} height={bottom - top} rx={Math.max(2, 4 - inset / 2)} {...(rest as React.SVGProps<SVGRectElement>)} />;
   const ry = hw * 0.85; // the arch's rise, like the featured authors' frame
   const c = Math.max(2, 4 - inset / 2);
