@@ -22,15 +22,14 @@
  *  5. Rebuilds data/books.json with scripts/clean_catalog.py (the original CSV is not touched).
  *  6. With --write-back, fills the program's own columns at the far right (see NEW_COLUMNS). The
  *     librarian's columns are never touched. A program cell is written only if it is empty, or still
- *     holds exactly what this program last wrote there (record: private/sheet/written.json), so
+ *     holds exactly what this program last wrote there (record: data/sheet-written.json), so
  *     anything a person typed wins. --dry-run shows the changes without making them.
  *
  * --feed: reads the tab through the Apps Script web link (scripts/google-apps-script/Code.gs), whose
  * address is the secret SHEET_FEED_URL (in GitHub's secrets, or in .env.local on this computer).
- * It rebuilds data/books.json and writes public/data-version.json, the Sheet's fingerprint, so the
- * hourly check (.github/workflows/sheet-check.yml) can tell whether the live site is up to date.
- * Description edits made in the Sheet (step 4) are still brought in by the ordinary run, which
- * needs this computer's private records; --feed leaves data/descriptions.json as it is.
+ * It does steps 3-5 (IDs, books.json, description edits) and writes public/data-version.json, the Sheet's
+ * fingerprint, so the hourly check (.github/workflows/sheet-check.yml) can tell whether the live site is
+ * up to date. It never writes to the Sheet: that is the ordinary run's --write-back, done by hand.
  */
 import { createSign } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -216,20 +215,22 @@ async function main() {
     // The Sheet's fingerprint, published with the site as /data-version.json for the hourly check.
     writeFileSync(join(ROOT, "public/data-version.json"), JSON.stringify({ version: feedVersion, readAt, books: books.length }) + "\n");
     console.log(`Sheet version ${feedVersion} → public/data-version.json`);
-    if (dataRows.some((r) => r.newId)) console.log("Note: books without a Website ID were numbered for this build only. Run the ordinary sync with --write-back to save their IDs in the Sheet.");
-    console.log("Done. (Description edits in the Sheet are brought in by the ordinary run, not --feed.)");
-    return;
+    if (dataRows.some((r) => r.newId)) console.log("Note: books without a Website ID were numbered for this build only (the Sheet's hourly Apps Script task saves their IDs).");
   }
 
   // 5. What the librarian changed in the sheet comes back to the website.
   //    A cell counts as the librarian's when it no longer holds exactly what this program last wrote
-  //    there (private/sheet/written.json). The librarian's version always wins.
+  //    there (data/sheet-written.json). The librarian's version always wins.
   const descriptions = readJson("data/descriptions.json");
   const covers = readJson("data/covers.json");
   // The library's own drawn covers (scripts/render_drawn_covers.mjs), for books with no real cover picture.
   const drawn = existsSync(join(ROOT, "data/drawn-covers.json")) ? readJson("data/drawn-covers.json") : {};
   const finds = existsSync(join(ROOT, "data/web-finds.json")) ? readJson("data/web-finds.json").books : {};
-  const WRITTEN_FILE = join(SHEET_DIR, "written.json");
+  // What this program last wrote into the Sheet (kept with the code, so the hourly update can tell a
+  // librarian's edit from our own text too). It holds only the program's own values, never the librarian's.
+  const WRITTEN_FILE = join(ROOT, "data/sheet-written.json");
+  const OLD_WRITTEN_FILE = join(SHEET_DIR, "written.json"); // where it used to be kept (this computer only)
+  if (!existsSync(WRITTEN_FILE) && existsSync(OLD_WRITTEN_FILE)) writeFileSync(WRITTEN_FILE, readFileSync(OLD_WRITTEN_FILE));
   const written = existsSync(WRITTEN_FILE) ? JSON.parse(readFileSync(WRITTEN_FILE, "utf8")) : {}; // { websiteId: { column: value, _pink: { field: original colour } } }
   const descText = (d) => (d?.paragraphs ?? []).join("\n\n");
   const parseSource = (s) => {
@@ -281,6 +282,10 @@ async function main() {
     console.log(`From the sheet: ${edited} description edits used, ${confirmed} drafts confirmed by the librarian, ${hidden} descriptions newly hidden (Needs Review = yes).`);
   }
 
+  if (FEED) {
+    console.log("Done. The Sheet was only read.");
+    return;
+  }
   if (!WRITE_BACK) {
     console.log("Done. The sheet was only read. (Add --write-back --dry-run to see what would be filled in.)");
     return;
