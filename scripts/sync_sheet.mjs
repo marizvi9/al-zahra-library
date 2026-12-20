@@ -5,6 +5,8 @@
  *   npm run sync-sheet                               read the sheet, back it up, rebuild the site's data
  *   npm run sync-sheet -- --write-back --dry-run     also SHOW what would be written into the sheet
  *   npm run sync-sheet -- --write-back               also WRITE it (empty cells only)
+ *   npm run sync-sheet -- --feed                     read the tab through the Sheet's own web link instead
+ *                                                    (no key file needed; this is what every deploy runs)
  *
  * What it does:
  *  1. Reads the "Cataloged Books" tab with a Google service account
@@ -22,6 +24,13 @@
  *     librarian's columns are never touched. A program cell is written only if it is empty, or still
  *     holds exactly what this program last wrote there (record: private/sheet/written.json), so
  *     anything a person typed wins. --dry-run shows the changes without making them.
+ *
+ * --feed: reads the tab through the Apps Script web link (scripts/google-apps-script/Code.gs), whose
+ * address is the secret SHEET_FEED_URL (in GitHub's secrets, or in .env.local on this computer).
+ * It rebuilds data/books.json and writes public/data-version.json, the Sheet's fingerprint, so the
+ * hourly check (.github/workflows/sheet-check.yml) can tell whether the live site is up to date.
+ * Description edits made in the Sheet (step 4) are still brought in by the ordinary run, which
+ * needs this computer's private records; --feed leaves data/descriptions.json as it is.
  */
 import { createSign } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -39,6 +48,36 @@ const SITE = "https://al-zahra-library.vercel.app";
 const args = process.argv.slice(2);
 const WRITE_BACK = args.includes("--write-back");
 const DRY_RUN = args.includes("--dry-run");
+const FEED = args.includes("--feed");
+
+/** The Sheet's web link: from the environment (GitHub), or from .env.local (this computer). Never printed. */
+function feedUrl() {
+  if (process.env.SHEET_FEED_URL) return process.env.SHEET_FEED_URL.trim();
+  const env = join(ROOT, ".env.local");
+  const line = existsSync(env) ? readFileSync(env, "utf8").split(/\r?\n/).find((l) => l.startsWith("SHEET_FEED_URL=")) : undefined;
+  if (!line) throw new Error("SHEET_FEED_URL is not set (GitHub secret, or a line in .env.local).");
+  return line.slice("SHEET_FEED_URL=".length).trim();
+}
+
+/** Reads the tab through the Sheet's web link. */
+async function readFeed() {
+  let res;
+  try {
+    res = await fetch(feedUrl(), { redirect: "follow" });
+  } catch {
+    throw new Error("Could not reach the Sheet's web link.");
+  }
+  const text = await res.text();
+  let json;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new Error(`The Sheet's web link did not send data (HTTP ${res.status}). Is the Apps Script deployed with access for "Anyone"?`);
+  }
+  if (json.error) throw new Error(`The Sheet's web link says: ${json.error}`);
+  if (!json.version || !Array.isArray(json.values)) throw new Error("The Sheet's web link sent something unexpected.");
+  return json;
+}
 
 // The librarian's columns, in the order the cleaner expects (found by name, so moving them is fine).
 const CORE = [
@@ -94,13 +133,24 @@ const readJson = (rel) => JSON.parse(readFileSync(join(ROOT, rel), "utf8"));
 const writeJson1 = (rel, data) => writeFileSync(join(ROOT, rel), JSON.stringify(data, null, 1));
 
 async function main() {
-  const scope = WRITE_BACK && !DRY_RUN ? "https://www.googleapis.com/auth/spreadsheets" : "https://www.googleapis.com/auth/spreadsheets.readonly";
-  const token = await accessToken(scope);
+  if (FEED && WRITE_BACK) throw new Error("--feed only reads. Use the ordinary run for --write-back.");
+  let token, meta, values, feedVersion;
+  if (FEED) {
+    // 1. Read, through the Sheet's web link
+    const feed = await readFeed();
+    if (feed.tab !== TAB) throw new Error(`The web link sends the tab "${feed.tab}", not "${TAB}".`);
+    meta = { properties: { title: "the Sheet's web link" } };
+    values = feed.values;
+    feedVersion = feed.version;
+  } else {
+    const scope = WRITE_BACK && !DRY_RUN ? "https://www.googleapis.com/auth/spreadsheets" : "https://www.googleapis.com/auth/spreadsheets.readonly";
+    token = await accessToken(scope);
 
-  // 1. Read
-  const meta = await sheetsApi(token, "?fields=properties.title");
-  const got = await sheetsApi(token, `/values/${encodeURIComponent(TAB)}?valueRenderOption=FORMATTED_VALUE`);
-  const values = got.values ?? [];
+    // 1. Read
+    meta = await sheetsApi(token, "?fields=properties.title");
+    const got = await sheetsApi(token, `/values/${encodeURIComponent(TAB)}?valueRenderOption=FORMATTED_VALUE`);
+    values = got.values ?? [];
+  }
   const readAt = new Date().toISOString();
   if (values.length < 2) throw new Error(`The "${TAB}" tab looks empty. Stopping.`);
 
@@ -162,6 +212,14 @@ async function main() {
   const books = readJson("data/books.json");
   const bookById = new Map(books.map((b) => [b.id, b]));
   console.log(`Website data rebuilt: ${books.length} books shown.`);
+  if (FEED) {
+    // The Sheet's fingerprint, published with the site as /data-version.json for the hourly check.
+    writeFileSync(join(ROOT, "public/data-version.json"), JSON.stringify({ version: feedVersion, readAt, books: books.length }) + "\n");
+    console.log(`Sheet version ${feedVersion} → public/data-version.json`);
+    if (dataRows.some((r) => r.newId)) console.log("Note: books without a Website ID were numbered for this build only. Run the ordinary sync with --write-back to save their IDs in the Sheet.");
+    console.log("Done. (Description edits in the Sheet are brought in by the ordinary run, not --feed.)");
+    return;
+  }
 
   // 5. What the librarian changed in the sheet comes back to the website.
   //    A cell counts as the librarian's when it no longer holds exactly what this program last wrote

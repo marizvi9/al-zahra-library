@@ -13,3 +13,7 @@ private/
 
 # Reference image for Claude only (not part of the website)
 reference/
+
+# Downloaded fresh from the Google Sheet at every deploy (npm run sync-sheet -- --feed); not stored here.
+data/books.json
+public/data-version.json

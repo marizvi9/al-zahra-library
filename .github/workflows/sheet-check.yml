@@ -1,0 +1,40 @@
+# Every hour: has the library's Google Sheet changed since the live sites were built?
+# The Sheet's web link gives a fingerprint of the "Cataloged Books" tab (?versionOnly=1), and each
+# live site publishes the fingerprint it was built from (/data-version.json). If they differ, the
+# deploy for that site is started; it downloads the latest book list as it builds.
+name: Check the Google Sheet for changes
+
+on:
+  schedule:
+    - cron: "17 * * * *" # 17 minutes past every hour (GitHub may start it a few minutes late)
+  workflow_dispatch: # or run it now from the Actions tab
+
+permissions:
+  actions: write # to start the deploy workflows
+  contents: read
+
+concurrency: sheet-check
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compare the Sheet with the live sites
+        env:
+          SHEET_FEED_URL: ${{ secrets.SHEET_FEED_URL }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sheet=$(curl -fsSL --retry 3 "$SHEET_FEED_URL?versionOnly=1" | jq -r '.version // empty')
+          if [ -z "$sheet" ]; then echo "Could not read the Sheet's fingerprint."; exit 1; fi
+          echo "Sheet now: $sheet"
+          live() { curl -fsSL --retry 3 "$1/data-version.json?check=$(date +%s)" 2>/dev/null | jq -r '.version // empty' 2>/dev/null; }
+          deploy() { # $1 site name, $2 address, $3 workflow file
+            v=$(live "$2"); echo "$1 built from: ${v:-unknown}"
+            if [ "$v" = "$sheet" ]; then echo "  up to date"; return; fi
+            if gh run list --repo "$GITHUB_REPOSITORY" --workflow "$3" --status in_progress --json databaseId -q 'length' | grep -qv '^0$'; then
+              echo "  a deploy is already running"; return
+            fi
+            echo "  changed: starting $3"; gh workflow run "$3" --repo "$GITHUB_REPOSITORY" --ref main
+          }
+          deploy Vercel https://al-zahra-library.vercel.app vercel.yml
+          deploy "GitHub Pages" https://marizvi9.github.io/al-zahra-library deploy.yml

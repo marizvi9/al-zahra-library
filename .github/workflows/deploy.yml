@@ -1,4 +1,6 @@
-# Builds the site and publishes it to GitHub Pages whenever main is updated.
+# Builds the site and publishes it to GitHub Pages whenever main is updated, or when the hourly
+# Sheet check (sheet-check.yml) finds the Google Sheet has changed. The book list is downloaded
+# from the Sheet at every build.
 name: Deploy to GitHub Pages
 
 on:
@@ -25,6 +27,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Download the book list from the Google Sheet
+        run: npm run sync-sheet -- --feed
+        env:
+          SHEET_FEED_URL: ${{ secrets.SHEET_FEED_URL }}
       - run: npm run build
         env:
           NEXT_PUBLIC_BASE_PATH: /al-zahra-library

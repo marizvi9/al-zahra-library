@@ -1,6 +1,8 @@
 # Deploys the site to Vercel automatically.
 #  - Pull request opened/updated  -> PREVIEW deploy + comment with the link
 #  - Push (or merge) to main      -> PRODUCTION deploy
+#  - The hourly Sheet check (sheet-check.yml) finds the Google Sheet changed -> PRODUCTION deploy
+# Each deploy first downloads the book list from the Sheet, so Vercel receives it with the code.
 # The source code is sent to Vercel and Vercel builds the site there. (Sending the
 # ~5,250 built files instead ran into the free plan's 5,000-uploads-a-day limit;
 # the source is ~620 files, and only changed files are sent again.)
@@ -10,6 +12,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch: # run by the hourly Sheet check, or by hand from the Actions tab
 
 # Secrets you add in GitHub (Settings -> Secrets and variables -> Actions).
 env:
@@ -29,6 +32,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+
+      - name: Download the book list from the Google Sheet
+        run: npm run sync-sheet -- --feed
+        env:
+          SHEET_FEED_URL: ${{ secrets.SHEET_FEED_URL }}
 
       - name: Install Vercel CLI
         run: npm install --global vercel@65.12.1
@@ -52,7 +60,7 @@ jobs:
             --body "🚀 Preview deployed: $PREVIEW_URL (commit ${{ github.event.pull_request.head.sha }})"
 
   production:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -63,6 +71,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+
+      - name: Download the book list from the Google Sheet
+        run: npm run sync-sheet -- --feed
+        env:
+          SHEET_FEED_URL: ${{ secrets.SHEET_FEED_URL }}
 
       - name: Install Vercel CLI
         run: npm install --global vercel@65.12.1
